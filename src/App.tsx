@@ -2,7 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { Moon, Sun, Settings, RefreshCw } from 'lucide-react';
 
 export default function App() {
-  const [gigAmount, setGigAmount] = useState<number>(100);
+  const [gigAmountStr, setGigAmountStr] = useState<string>('100');
+  const gigAmount = parseFloat(gigAmountStr) || 0;
   const [fiverrFeePct, setFiverrFeePct] = useState<number>(20);
   const [paypalFeePct, setPaypalFeePct] = useState<number>(4);
   const [tithePct, setTithePct] = useState<number>(10);
@@ -56,13 +57,17 @@ export default function App() {
   const exchangeRate = rates ? rates[targetCurrency] : 0;
   const finalAmountLocal = finalAmount * exchangeRate;
 
-  const currencies = rates ? Object.keys(rates) : ['PHP', 'EUR', 'GBP', 'AUD', 'CAD', 'IN', 'JPY'];
+  const currencies = rates ? Object.keys(rates) : ['PHP', 'EUR', 'GBP', 'AUD', 'CAD', 'INR', 'JPY'];
 
   const formatCurrency = (val: number, currency: string = 'USD') => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: currency
-    }).format(val);
+    try {
+      return new Intl.NumberFormat('en-US', {
+        style: 'currency',
+        currency: currency
+      }).format(val);
+    } catch (e) {
+      return `${currency} ${val.toFixed(2)}`;
+    }
   };
 
   return (
@@ -75,9 +80,24 @@ export default function App() {
             <p className={`text-xs uppercase tracking-widest font-semibold mt-1 ${isDarkMode ? 'text-zinc-500' : 'text-slate-500'}`}>Gig Revenue Management</p>
           </div>
           <div className={`flex items-center gap-4 p-1.5 rounded-full border ${isDarkMode ? 'bg-zinc-900/50 border-zinc-800' : 'bg-white border-slate-200 shadow-sm'}`}>
-            <div className="flex gap-1 px-2">
-              <span className={`px-3 py-1 rounded-full text-xs font-medium border ${isDarkMode ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : 'bg-emerald-100 text-emerald-700 border-emerald-200'}`}>USD</span>
-              <span className={`px-3 py-1 rounded-full text-xs font-medium ${isDarkMode ? 'text-zinc-400' : 'text-slate-500'}`}>{targetCurrency}</span>
+            <div className="flex items-center gap-1 px-2">
+              <span className={`px-3 py-1 rounded-full text-xs font-medium border ${isDarkMode ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : 'bg-emerald-100 text-emerald-700 border-emerald-200'}`}>
+                USD
+              </span>
+              <span className={`text-xs ${isDarkMode ? 'text-zinc-600' : 'text-slate-400'}`}>→</span>
+              {['PHP', 'EUR', 'GBP'].map(curr => (
+                <button
+                  key={curr}
+                  onClick={() => setTargetCurrency(curr)}
+                  className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
+                    targetCurrency === curr
+                      ? (isDarkMode ? 'bg-zinc-800 text-white' : 'bg-slate-200 text-slate-900')
+                      : (isDarkMode ? 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800' : 'text-slate-500 hover:text-slate-700 hover:bg-slate-100')
+                  }`}
+                >
+                  {curr}
+                </button>
+              ))}
             </div>
             <div className={`w-[1px] h-4 ${isDarkMode ? 'bg-zinc-800' : 'bg-slate-200'}`}></div>
             <button 
@@ -113,8 +133,8 @@ export default function App() {
                   <input 
                     type="number" 
                     min="0"
-                    value={gigAmount || ''}
-                    onChange={(e) => setGigAmount(parseFloat(e.target.value) || 0)}
+                    value={gigAmountStr}
+                    onChange={(e) => setGigAmountStr(e.target.value)}
                     className={`w-full border rounded-2xl py-4 pl-10 pr-4 text-2xl font-bold focus:outline-none transition-colors ${isDarkMode ? 'bg-zinc-800/50 border-zinc-700 text-white focus:border-emerald-500/50' : 'bg-slate-50 border-slate-300 text-slate-900 focus:border-emerald-500'}`}
                   />
                 </div>
@@ -218,7 +238,7 @@ export default function App() {
                   <select 
                     value={targetCurrency}
                     onChange={(e) => setTargetCurrency(e.target.value)}
-                    className={`bg-transparent font-bold cursor-pointer focus:outline-none appearance-none ml-1 uppercase rounded px-1 -mx-1 py-0.5 hover:bg-slate-200/50 dark:hover:bg-zinc-800/50 ${isDarkMode ? 'text-zinc-300' : 'text-slate-700'}`}
+                    className={`bg-transparent font-bold cursor-pointer focus:outline-none ml-1 uppercase rounded px-1 -mx-1 py-0.5 hover:bg-slate-200/50 dark:hover:bg-zinc-800/50 ${isDarkMode ? 'text-zinc-300 [&>option]:bg-zinc-900 [&>option]:text-zinc-300' : 'text-slate-700 [&>option]:bg-white [&>option]:text-slate-900'}`}
                   >
                     {currencies.map(c => <option key={c} value={c}>{c}</option>)}
                   </select>
