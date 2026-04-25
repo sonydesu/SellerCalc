@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Moon, Sun, Settings, RefreshCw, TrendingUp, TrendingDown, ExternalLink, X } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
 
 export default function App() {
   const [gigAmountStr, setGigAmountStr] = useState<string>('100');
@@ -82,9 +83,10 @@ export default function App() {
 
   const formatCurrency = (val: number, currency: string = baseCurrency) => {
     try {
-      return new Intl.NumberFormat('en-US', {
+      return new Intl.NumberFormat(undefined, {
         style: 'currency',
-        currency: currency
+        currency: currency,
+        currencyDisplay: 'narrowSymbol'
       }).format(val);
     } catch (e) {
       return `${currency} ${val.toFixed(2)}`;
@@ -233,7 +235,14 @@ export default function App() {
             <div className="flex justify-between items-end gap-4">
               <div className="space-y-1 min-w-0 flex-1">
                 <p className={`text-2xl font-mono truncate ${isDarkMode ? 'text-zinc-200' : 'text-slate-700'}`} title={formatCurrency(fiverrFee + paypalFee)}>{formatCurrency(fiverrFee + paypalFee)}</p>
-                <p className={`text-[10px] truncate ${isDarkMode ? 'text-zinc-500' : 'text-slate-400'}`} title={`${formatCurrency(fiverrFee)} Fiverr + ${formatCurrency(paypalFee)} Processor`}>{formatCurrency(fiverrFee)} Fiverr + {formatCurrency(paypalFee)} Processor</p>
+                <div className={`text-sm font-semibold truncate ${isDarkMode ? 'text-red-400' : 'text-red-500'}`}>
+                  ≈ {!loadingRates && rates ? formatCurrency((fiverrFee + paypalFee) * currentRate, targetCurrency) : '...'}
+                </div>
+                <div className={`text-xs truncate flex gap-1.5 mt-1 ${isDarkMode ? 'text-zinc-400' : 'text-slate-500'}`}>
+                  <span title={`${formatCurrency(fiverrFee)} Fiverr`}>{formatCurrency(fiverrFee)} Fiverr</span>
+                  <span className="opacity-50">+</span>
+                  <span title={`${formatCurrency(paypalFee)} Processor`}>{formatCurrency(paypalFee)} Processor</span>
+                </div>
               </div>
               <div className={`w-16 h-1 rounded-full overflow-hidden shrink-0 ${isDarkMode ? 'bg-zinc-800' : 'bg-slate-200'}`}>
                 <div className="h-full bg-red-400 dark:bg-red-500" style={{ width: `${Math.min(100, fiverrFeePct + paypalFeePct)}%` }}></div>
@@ -245,12 +254,17 @@ export default function App() {
           <div className={`col-span-1 md:col-span-4 md:row-span-2 border rounded-3xl p-6 ${isDarkMode ? 'bg-zinc-900/50 border-zinc-800' : 'bg-white border-slate-200 shadow-sm'}`}>
             <div className="flex items-center gap-2 mb-4 text-blue-500 dark:text-blue-400">
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 21v-8m0 0V5m0 8h8m-8 0H4"/></svg>
-              <h2 className="text-xs font-semibold uppercase tracking-wider">Giving ({tithePct}%)</h2>
+              <h2 className="text-xs font-semibold uppercase tracking-wider">Tithe ({tithePct}%)</h2>
             </div>
             <div className="flex justify-between items-end gap-4">
               <div className="space-y-1 min-w-0 flex-1">
                 <p className={`text-2xl font-mono truncate ${isDarkMode ? 'text-zinc-200' : 'text-slate-700'}`} title={formatCurrency(tithe)}>{formatCurrency(tithe)}</p>
-                <p className={`text-[10px] truncate ${isDarkMode ? 'text-zinc-500' : 'text-slate-400'}`}>Calculated after platform fees</p>
+                <div className={`text-sm font-semibold truncate ${isDarkMode ? 'text-blue-400' : 'text-blue-600'}`}>
+                  ≈ {!loadingRates && rates ? formatCurrency(tithe * currentRate, targetCurrency) : '...'}
+                </div>
+                <div className={`text-[10px] truncate ${isDarkMode ? 'text-zinc-500' : 'text-slate-400'}`}>
+                  After platform fees
+                </div>
               </div>
               <div className={`w-16 h-1 rounded-full overflow-hidden shrink-0 ${isDarkMode ? 'bg-zinc-800' : 'bg-slate-200'}`}>
                 <div className="h-full bg-blue-400" style={{ width: `${tithePct}%` }}></div>
@@ -334,9 +348,23 @@ export default function App() {
       </div>
 
       {/* Currency Settings Modal */}
+      <AnimatePresence>
       {showCurrencyModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm shadow-2xl">
-          <div className={`w-full max-w-md max-h-[85vh] flex flex-col rounded-3xl shadow-xl ${isDarkMode ? 'bg-[#09090b] border border-zinc-800' : 'bg-white'}`}>
+        <motion.div 
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm shadow-2xl"
+          onClick={() => setShowCurrencyModal(false)}
+        >
+          <motion.div 
+            initial={{ scale: 0.95, opacity: 0, y: 20 }}
+            animate={{ scale: 1, opacity: 1, y: 0 }}
+            exit={{ scale: 0.95, opacity: 0, y: 20 }}
+            transition={{ type: "spring", duration: 0.3, bounce: 0 }}
+            onClick={(e) => e.stopPropagation()}
+            className={`w-full max-w-md max-h-[85vh] flex flex-col rounded-3xl shadow-xl ${isDarkMode ? 'bg-[#09090b] border border-zinc-800' : 'bg-white'}`}
+          >
              <div className={`flex justify-between items-center p-6 border-b shrink-0 ${isDarkMode ? 'border-zinc-800' : 'border-slate-100'}`}>
                <h3 className={`text-lg font-bold ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>Currency Settings</h3>
                <button onClick={() => setShowCurrencyModal(false)} className={`p-2 rounded-full transition-colors ${isDarkMode ? 'hover:bg-zinc-800 text-zinc-400' : 'hover:bg-slate-100 text-slate-500'}`}>
@@ -400,9 +428,10 @@ export default function App() {
                  Done
                </button>
              </div>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
   );
 }
