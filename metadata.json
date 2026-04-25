@@ -1,0 +1,6 @@
+{
+  "name": "Fiverr Earnings Calculator",
+  "description": "Calculate Fiverr gig earnings including Fiverr fee, PayPal fee, tithes, and multi-currency conversion.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
